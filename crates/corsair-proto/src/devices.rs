@@ -49,6 +49,38 @@ pub const VOID_ELITE_WIRELESS_GREY: DeviceInfo = DeviceInfo {
 };
 
 // ---------------------------------------------------------------------------
+// VOID Elite USB / Surround
+// ---------------------------------------------------------------------------
+
+pub const VOID_ELITE_USB_A: DeviceInfo = DeviceInfo {
+    id: DeviceId::corsair(0x0A52),
+    paired_pid: None,
+    name: "VOID Elite USB",
+    protocol: ProtocolFamily::Legacy,
+};
+
+pub const VOID_ELITE_USB_B: DeviceInfo = DeviceInfo {
+    id: DeviceId::corsair(0x0A56),
+    paired_pid: None,
+    name: "VOID Elite USB",
+    protocol: ProtocolFamily::Legacy,
+};
+
+pub const VOID_ELITE_SURROUND_A: DeviceInfo = DeviceInfo {
+    id: DeviceId::corsair(0x0A53),
+    paired_pid: None,
+    name: "VOID Elite Surround USB Adapter",
+    protocol: ProtocolFamily::Legacy,
+};
+
+pub const VOID_ELITE_SURROUND_B: DeviceInfo = DeviceInfo {
+    id: DeviceId::corsair(0x0A57),
+    paired_pid: None,
+    name: "VOID Elite Surround USB Adapter",
+    protocol: ProtocolFamily::Legacy,
+};
+
+// ---------------------------------------------------------------------------
 // VOID Pro Wireless
 // ---------------------------------------------------------------------------
 
@@ -79,6 +111,10 @@ pub const CATALOG: &[DeviceInfo] = &[
     VOID_ELITE_WIRELESS_CARBON,
     VOID_ELITE_WIRELESS_WHITE,
     VOID_ELITE_WIRELESS_GREY,
+    VOID_ELITE_USB_A,
+    VOID_ELITE_USB_B,
+    VOID_ELITE_SURROUND_A,
+    VOID_ELITE_SURROUND_B,
     VOID_PRO_WIRELESS_CARBON,
     HS80_WIRELESS,
 ];

@@ -10,7 +10,7 @@ fn main() -> anyhow::Result<()> {
 
     let iface = api
         .device_list()
-        .find(|d| d.vendor_id() == 0x1B1C && d.usage_page() == 0xFFC5)
+        .find(|d| d.vendor_id() == 0x1B1C && matches!(d.usage_page(), 0xFFC5 | 0xFF00 | 0x000A))
         .ok_or_else(|| anyhow::anyhow!("No Corsair headset found"))?;
 
     let device = api.open_path(iface.path())?;

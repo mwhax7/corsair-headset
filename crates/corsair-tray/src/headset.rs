@@ -66,6 +66,10 @@ pub enum LinkInfo {
 
 impl LinkInfo {
     fn from_byte(b: u8) -> Self {
+        // 16 means "wired headset" for VOID Elite USB/Surround adapters.
+        if b == 16 {
+            return Self::Active;
+        }
         match b & 0x0F {
             1 => Self::Active,
             3 | 5 | 6 | 9 => Self::Searching,
@@ -81,6 +85,16 @@ impl LinkInfo {
             Self::Standby => "Standby",
             Self::Disconnected => "Disconnected",
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LinkInfo;
+
+    #[test]
+    fn wired_void_elite_is_active() {
+        assert_eq!(LinkInfo::from_byte(16), LinkInfo::Active);
     }
 }
 
@@ -245,9 +259,15 @@ impl Headset {
         #[cfg(target_os = "macos")]
         api.set_open_exclusive(true);
 
-        let iface = api
-            .device_list()
-            .find(|d| d.vendor_id() == 0x1B1C && d.usage_page() == 0xFFC5)?;
+        // Prefer the vendor input collection. Falling back to feature/ordinal
+        // collections keeps USB-only VOID models usable across hidapi backends.
+        let iface = api.device_list().find(|d| {
+            d.vendor_id() == 0x1B1C
+                && matches!(
+                    d.usage_page(),
+                    0xFFC5 | 0xFF00 | corsair_proto::legacy::types::USAGE_PAGE_ORDINAL
+                )
+        })?;
 
         let device = api.open_path(iface.path()).ok()?;
         device.set_blocking_mode(false).ok()?;

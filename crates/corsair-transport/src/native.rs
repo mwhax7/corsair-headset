@@ -8,11 +8,11 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
-use corsair_proto::types::CORSAIR_VID;
 use corsair_proto::Report;
+use corsair_proto::types::CORSAIR_VID;
 use futures_core::Stream;
-use tokio::sync::broadcast;
 use tokio::sync::Mutex;
+use tokio::sync::broadcast;
 use tokio_stream::StreamExt as _;
 use tokio_stream::wrappers::BroadcastStream;
 
@@ -22,6 +22,7 @@ use crate::{CorsairDeviceInfo, Enumerator, HidReportKind, Transport};
 /// Corsair vendor-specific usage pages.
 const USAGE_PAGE_OUTPUT: u16 = 0xFFC5;
 const USAGE_PAGE_FEATURE: u16 = 0xFF00;
+const USAGE_PAGE_ORDINAL: u16 = 0x000A;
 
 /// Timeout for HID read polling in milliseconds.
 const READ_TIMEOUT_MS: i32 = 10;
@@ -72,7 +73,10 @@ impl Enumerator for HidapiEnumerator {
             }
 
             let usage_page = dev.usage_page();
-            if usage_page != USAGE_PAGE_OUTPUT && usage_page != USAGE_PAGE_FEATURE {
+            if usage_page != USAGE_PAGE_OUTPUT
+                && usage_page != USAGE_PAGE_FEATURE
+                && usage_page != USAGE_PAGE_ORDINAL
+            {
                 continue;
             }
 
@@ -92,9 +96,10 @@ impl Enumerator for HidapiEnumerator {
     async fn open(&self, info: &CorsairDeviceInfo) -> Result<Box<dyn Transport>, TransportError> {
         let device = self
             .api
-            .open_path(&std::ffi::CString::new(info.path.as_bytes()).map_err(|e| {
-                TransportError::Io(format!("invalid device path: {e}"))
-            })?)
+            .open_path(
+                &std::ffi::CString::new(info.path.as_bytes())
+                    .map_err(|e| TransportError::Io(format!("invalid device path: {e}")))?,
+            )
             .map_err(|e| TransportError::Io(e.to_string()))?;
 
         device
@@ -205,9 +210,8 @@ impl Transport for HidapiTransport {
             .get_feature_report(&mut buf)
             .map_err(|e| TransportError::Io(e.to_string()))?;
 
-        Report::from_input(&buf[..n]).ok_or_else(|| {
-            TransportError::Io("failed to parse feature report response".into())
-        })
+        Report::from_input(&buf[..n])
+            .ok_or_else(|| TransportError::Io("failed to parse feature report response".into()))
     }
 
     fn input_reports(&self) -> Pin<Box<dyn Stream<Item = Report> + '_>> {

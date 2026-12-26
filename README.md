@@ -47,6 +47,8 @@ nix flake check
 
 Tested on VOID RGB Elite Wireless. Should work with other Legacy protocol headsets (VOID Pro, HS60, HS70). Bragi protocol devices (HS80, HS55) have protocol support but need hardware testing.
 
+VOID Elite USB and VOID Elite Surround USB adapters are detected as Legacy devices, including PID `1b1c:0a53`.
+
 ## Crates
 
 ```
