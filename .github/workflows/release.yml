@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,4 +33,26 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: Corsair-Headset-*.dmg
+          generate_release_notes: true
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Windows tray app
+        run: cargo build --release -p corsair-tray
+
+      - name: Package Windows release
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart("v")
+          Compress-Archive -Path target/release/corsair-tray.exe `
+            -DestinationPath "Corsair-Headset-$version-windows.zip"
+
+      - name: Upload Windows ZIP
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Corsair-Headset-*-windows.zip
           generate_release_notes: true

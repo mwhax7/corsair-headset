@@ -6,10 +6,20 @@ on:
   pull_request:
 
 jobs:
-  check:
+  macos:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
       - uses: DeterminateSystems/flake-checker-action@main
       - run: nix flake check
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and test
+        run: |
+          cargo check --workspace
+          cargo test --workspace
