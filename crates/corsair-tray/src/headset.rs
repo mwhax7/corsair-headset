@@ -115,7 +115,10 @@ impl Headset {
         let device = self.device.as_ref()?;
 
         // Request state
-        if device.write(&[ReportId::RequestData as u8, ReportId::State as u8]).is_err() {
+        if device
+            .write(&[ReportId::RequestData as u8, ReportId::State as u8])
+            .is_err()
+        {
             self.handle_disconnect();
             return None;
         }
@@ -179,7 +182,6 @@ impl Headset {
     pub fn set_eq_preset(&mut self, index: u8) {
         self.send_set_value(ValueId::EqIndex, index);
     }
-
 
     /// Set LED color on both logo zones.
     pub fn set_led_color(&mut self, r: u8, g: u8, b: u8) {

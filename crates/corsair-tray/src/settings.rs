@@ -1,4 +1,4 @@
-//! Persistent settings stored in ~/Library/Application Support/Corsair Headset/
+//! Persistent settings stored in the platform application-data directory.
 
 use std::fs;
 use std::path::PathBuf;
@@ -13,7 +13,9 @@ pub struct Settings {
     pub auto_sleep_minutes: u64,
 }
 
-fn default_eq() -> String { "pure-direct".into() }
+fn default_eq() -> String {
+    "pure-direct".into()
+}
 
 impl Default for Settings {
     fn default() -> Self {
@@ -74,14 +76,16 @@ impl Settings {
     }
 
     pub fn eq_index(&self) -> u8 {
-        EQ_MAP.iter()
+        EQ_MAP
+            .iter()
             .find(|(name, _)| *name == self.eq_preset)
             .map(|(_, idx)| *idx)
             .unwrap_or(0)
     }
 
     pub fn set_eq_index(&mut self, idx: u8) {
-        self.eq_preset = EQ_MAP.iter()
+        self.eq_preset = EQ_MAP
+            .iter()
             .find(|(_, i)| *i == idx)
             .map(|(name, _)| (*name).into())
             .unwrap_or_else(|| "pure-direct".into());
@@ -89,14 +93,16 @@ impl Settings {
 
     pub fn led_rgb(&self) -> Option<[u8; 3]> {
         self.led_color.as_ref().and_then(|name| {
-            LED_MAP.iter()
+            LED_MAP
+                .iter()
                 .find(|(n, _)| *n == name.as_str())
                 .map(|(_, rgb)| *rgb)
         })
     }
 
     pub fn set_led_rgb(&mut self, r: u8, g: u8, b: u8) {
-        self.led_color = LED_MAP.iter()
+        self.led_color = LED_MAP
+            .iter()
             .find(|(_, rgb)| *rgb == [r, g, b])
             .map(|(name, _)| (*name).into());
     }

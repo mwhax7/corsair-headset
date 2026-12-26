@@ -1,7 +1,7 @@
-//! Headphone template icons for macOS menu bar.
+//! Headphone icons for system trays.
 //!
 //! Two variants: **solid** (connected) and **outline** (disconnected/standby).
-//! Both are template images — macOS auto-tints them for light/dark mode.
+//! On macOS they are template images that auto-tint for light/dark mode.
 //!
 //! 22x22 pixels — the recommended size for macOS menu bar icons.
 
@@ -70,9 +70,9 @@ fn bitmap_to_icon(bitmap: &[[u8; 22]; 22]) -> anyhow::Result<Icon> {
         for (x, &pixel) in row.iter().enumerate() {
             if pixel == 1 {
                 let off = (y * W as usize + x) * 4;
-                rgba[off] = 0;       // R
-                rgba[off + 1] = 0;   // G
-                rgba[off + 2] = 0;   // B
+                rgba[off] = 0; // R
+                rgba[off + 1] = 0; // G
+                rgba[off + 2] = 0; // B
                 rgba[off + 3] = 255; // A
             }
         }

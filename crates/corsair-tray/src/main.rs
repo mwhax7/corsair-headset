@@ -1,3 +1,5 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 use std::time::{Duration, Instant};
 
 use muda::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
@@ -25,19 +27,24 @@ const EQ_PRESETS: &[(u8, &str)] = &[
     (4, "Movie Theater"),
 ];
 
-const SLEEP_TIMEOUTS: &[(u64, &str)] = &[
-    (0, "Never"),
-    (15, "15 min"),
-    (30, "30 min"),
-    (60, "1 hour"),
-];
+const SLEEP_TIMEOUTS: &[(u64, &str)] =
+    &[(0, "Never"), (15, "15 min"), (30, "30 min"), (60, "1 hour")];
 
 fn main() -> anyhow::Result<()> {
+    #[cfg(target_os = "macos")]
     {
         use tracing_subscriber::prelude::*;
         let oslog = tracing_oslog::OsLogger::new("com.jlevere.corsair-headset", "default");
         tracing_subscriber::registry()
             .with(oslog)
+            .with(tracing_subscriber::filter::LevelFilter::INFO)
+            .init();
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        use tracing_subscriber::prelude::*;
+        tracing_subscriber::registry()
+            .with(tracing_subscriber::fmt::layer())
             .with(tracing_subscriber::filter::LevelFilter::INFO)
             .init();
     }
@@ -142,13 +149,18 @@ fn main() -> anyhow::Result<()> {
         None => String::new(),
     };
 
-    let _tray = TrayIconBuilder::new()
-        .with_icon(if connected { icon_solid.clone() } else { icon_outline.clone() })
-        .with_icon_as_template(true)
+    let tray_builder = TrayIconBuilder::new()
+        .with_icon(if connected {
+            icon_solid.clone()
+        } else {
+            icon_outline.clone()
+        })
         .with_menu(Box::new(menu))
         .with_title(&initial_title)
-        .with_tooltip("Corsair Headset")
-        .build()?;
+        .with_tooltip("Corsair Headset");
+    #[cfg(target_os = "macos")]
+    let tray_builder = tray_builder.with_icon_as_template(true);
+    let _tray = tray_builder.build()?;
 
     // Hide tray if no dongle on startup
     if !headset.is_connected() {
@@ -161,8 +173,14 @@ fn main() -> anyhow::Result<()> {
     let sidetone_id = sidetone_item.id().clone();
     let led_off_id = led_off_item.id().clone();
     let eq_ids: Vec<_> = eq_items.iter().map(|(i, x)| (i.id().clone(), *x)).collect();
-    let led_ids: Vec<_> = led_items.iter().map(|(i, c)| (i.id().clone(), *c)).collect();
-    let sleep_ids: Vec<_> = sleep_items.iter().map(|(i, m)| (i.id().clone(), *m)).collect();
+    let led_ids: Vec<_> = led_items
+        .iter()
+        .map(|(i, c)| (i.id().clone(), *c))
+        .collect();
+    let sleep_ids: Vec<_> = sleep_items
+        .iter()
+        .map(|(i, m)| (i.id().clone(), *m))
+        .collect();
     let tray_channel = TrayIconEvent::receiver();
     let menu_channel = MenuEvent::receiver();
 
@@ -197,7 +215,9 @@ fn main() -> anyhow::Result<()> {
                 settings.led_color = None;
                 settings.save();
                 led_off_item.set_checked(true);
-                for (item, _) in &led_items { item.set_checked(false); }
+                for (item, _) in &led_items {
+                    item.set_checked(false);
+                }
             }
             for (id, (r, g, b)) in &led_ids {
                 if ev.id == *id {
@@ -221,7 +241,9 @@ fn main() -> anyhow::Result<()> {
                 if ev.id == *id {
                     active_eq = *idx;
                     headset.set_eq_preset(active_eq);
-                    for (item, i) in &eq_items { item.set_checked(*i == active_eq); }
+                    for (item, i) in &eq_items {
+                        item.set_checked(*i == active_eq);
+                    }
                     settings.set_eq_index(active_eq);
                     settings.save();
                 }
@@ -230,7 +252,9 @@ fn main() -> anyhow::Result<()> {
                 if ev.id == *id {
                     sleep_timeout_mins = *mins;
                     last_active = Instant::now();
-                    for (item, m) in &sleep_items { item.set_checked(*m == sleep_timeout_mins); }
+                    for (item, m) in &sleep_items {
+                        item.set_checked(*m == sleep_timeout_mins);
+                    }
                     settings.auto_sleep_minutes = sleep_timeout_mins;
                     settings.save();
                 }
@@ -252,22 +276,28 @@ fn main() -> anyhow::Result<()> {
 
                     let c = s.link == LinkInfo::Active;
                     if c != was_connected {
-                        let _ = _tray.set_icon(Some(
-                            if c { icon_solid.clone() } else { icon_outline.clone() }
-                        ));
+                        let _ = _tray.set_icon(Some(if c {
+                            icon_solid.clone()
+                        } else {
+                            icon_outline.clone()
+                        }));
                         was_connected = c;
                     }
-                    let title = if c { format!("{}%", s.battery) } else { s.link.label().into() };
+                    let title = if c {
+                        format!("{}%", s.battery)
+                    } else {
+                        s.link.label().into()
+                    };
                     _tray.set_title(Some(&title));
                     battery_item.set_text(fmt_battery(&Some(s.clone())));
                     mic_item.set_text(fmt_mic(&Some(s.clone())));
                     link_item.set_text(fmt_link(&Some(s.clone())));
-                    update_sleep_countdown(
-                        &sleep_countdown_item, sleep_timeout_mins, &last_active,
-                    );
+                    update_sleep_countdown(&sleep_countdown_item, sleep_timeout_mins, &last_active);
                     notifier.check(s.battery);
                     poll_interval = if c { POLL_ACTIVE } else { POLL_IDLE };
-                    if c { last_active = Instant::now(); }
+                    if c {
+                        last_active = Instant::now();
+                    }
                 } else {
                     // No dongle — hide the tray icon entirely
                     if tray_visible {
@@ -298,7 +328,14 @@ fn fmt_battery(s: &Option<headset::HeadsetState>) -> String {
 
 fn fmt_mic(s: &Option<headset::HeadsetState>) -> String {
     s.as_ref()
-        .map(|s| if s.mic_boom_up { "Mic: Off (boom up)" } else { "Mic: On" }.into())
+        .map(|s| {
+            if s.mic_boom_up {
+                "Mic: Off (boom up)"
+            } else {
+                "Mic: On"
+            }
+            .into()
+        })
         .unwrap_or_else(|| "Mic: --".into())
 }
 

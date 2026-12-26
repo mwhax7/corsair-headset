@@ -1,8 +1,9 @@
-//! Battery notifications via macOS native alerts.
+//! Battery notifications via platform-native alerts.
 //!
-//! Uses `osascript` to show native macOS notifications. These are
-//! dismissible, non-modal, and respect Do Not Disturb.
+//! Uses macOS notifications or Windows toast notifications depending on the
+//! target platform.
 
+#[cfg(target_os = "macos")]
 use std::process::Command;
 
 const WARNING_THRESHOLD: u8 = 15;
@@ -32,9 +33,7 @@ impl BatteryNotifier {
             self.warned_5 = false;
         }
 
-        if battery <= WARNING_THRESHOLD
-            && self.last_battery > WARNING_THRESHOLD
-            && !self.warned_15
+        if battery <= WARNING_THRESHOLD && self.last_battery > WARNING_THRESHOLD && !self.warned_15
         {
             self.warned_15 = true;
             send_notification(
@@ -43,9 +42,7 @@ impl BatteryNotifier {
             );
         }
 
-        if battery <= CRITICAL_THRESHOLD
-            && self.last_battery > CRITICAL_THRESHOLD
-            && !self.warned_5
+        if battery <= CRITICAL_THRESHOLD && self.last_battery > CRITICAL_THRESHOLD && !self.warned_5
         {
             self.warned_5 = true;
             send_notification(
@@ -58,15 +55,36 @@ impl BatteryNotifier {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn escape_applescript(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
 fn send_notification(title: &str, message: &str) {
-    let title = escape_applescript(title);
-    let message = escape_applescript(message);
-    let script = format!(r#"display notification "{message}" with title "{title}""#);
-    if let Err(e) = Command::new("osascript").arg("-e").arg(&script).spawn() {
-        tracing::warn!("Failed to send notification: {e}");
+    #[cfg(target_os = "macos")]
+    {
+        let title = escape_applescript(title);
+        let message = escape_applescript(message);
+        let script = format!(r#"display notification "{message}" with title "{title}""#);
+        if let Err(e) = Command::new("osascript").arg("-e").arg(&script).spawn() {
+            tracing::warn!("Failed to send notification: {e}");
+        }
+    }
+
+    #[cfg(windows)]
+    {
+        if let Err(e) = notify_rust::Notification::new()
+            .appname("Corsair Headset")
+            .summary(title)
+            .body(message)
+            .show()
+        {
+            tracing::warn!("Failed to send notification: {e}");
+        }
+    }
+
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        let _ = (title, message);
     }
 }
