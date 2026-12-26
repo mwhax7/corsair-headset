@@ -27,6 +27,15 @@ tracing-oslog = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
 notify-rust = "4"
+windows = { version = "0.61", features = [
+    "Win32_Devices_FunctionDiscovery",
+    "Win32_Foundation",
+    "Win32_Media_Audio",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
 
 [lints.rust]
 unsafe_code = "deny"

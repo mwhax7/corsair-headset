@@ -504,6 +504,7 @@ dependencies = [
  "tracing-oslog",
  "tracing-subscriber",
  "tray-icon",
+ "windows 0.61.3",
 ]
 
 [[package]]

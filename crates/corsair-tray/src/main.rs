@@ -9,10 +9,14 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::platform::macos::{ActivationPolicy, EventLoopExtMacOS};
 use tray_icon::{TrayIconBuilder, TrayIconEvent};
 
+#[cfg(windows)]
+mod audio_win;
 mod headset;
 mod icon;
 mod notify;
 mod settings;
+#[cfg(windows)]
+mod wired;
 
 use headset::{Headset, LinkInfo};
 
@@ -47,6 +51,11 @@ fn main() -> anyhow::Result<()> {
             .with(tracing_subscriber::fmt::layer())
             .with(tracing_subscriber::filter::LevelFilter::INFO)
             .init();
+    }
+
+    #[cfg(windows)]
+    if wired::present() {
+        return wired::run();
     }
 
     let mut settings = settings::Settings::load();
